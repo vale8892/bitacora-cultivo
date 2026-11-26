@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control Privado de Cultivo</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- PANTALLA DE LOGIN VISUAL CON ICONOS Y CATEGORÍAS -->
+  <div id="login-view" class="login-screen">
+    <div class="login-box">
+      <div class="login-hero">
+        <div class="login-hero-img" aria-hidden="true">
+          <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+            <circle cx="48" cy="16" r="8" fill="#F5B041"/>
+            <path d="M8 48C18 42 46 42 56 48V56H8V48Z" fill="#6E472B"/>
+            <path d="M12 45C22 40 42 40 52 45" stroke="#1F6F43" stroke-width="4" stroke-linecap="round"/>
+            <path d="M32 44V24" stroke="#1F6F43" stroke-width="4" stroke-linecap="round"/>
+            <path d="M32 30C24 29 20 23 22 17C28 17 32 22 32 30Z" fill="#2E9E5B"/>
+            <path d="M32 27C40 26 44 20 42 14C36 14 32 19 32 27Z" fill="#1F6F43"/>
+          </svg>
+        </div>
+        <h2 id="login-title">Acceso Privado</h2>
+        <p id="login-desc">Toca tu categoría e ingresa tu usuario y clave.</p>
+      </div>
+
+      <form id="auth-form" class="login-form" onsubmit="handleAuth(event)">
+        <input type="hidden" id="auth_role" value="Administrador" />
+
+        <div>
+          <label style="margin-bottom: 6px;">1. Elige quién ingresa:</label>
+          <div class="role-picker-grid">
+            <button type="button" id="role-btn-admin" class="role-option-btn selected-admin" onclick="selectLoginRole('Administrador')">
+              <span class="role-option-icon" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                  <path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.6 12 23C16.6 21.6 20 16.8 20 11.5V5.5L12 2Z" fill="#1F6F43"/>
+                  <circle cx="12" cy="10.5" r="2.2" fill="#FFF"/>
+                  <path d="M12 12.5V16.5M12 15H14" stroke="#FFF" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </span>
+              <span>Administrador</span>
+            </button>
+
+            <button type="button" id="role-btn-worker" class="role-option-btn" onclick="selectLoginRole('Trabajador')">
+              <span class="role-option-icon" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                  <path d="M4 9C6.5 6.5 17.5 6.5 20 9H4Z" fill="#D68910"/>
+                  <rect x="7" y="5" width="10" height="4" rx="2" fill="#F39C12"/>
+                  <circle cx="12" cy="12" r="3.2" fill="#24587A"/>
+                  <path d="M6 20C6.5 16.8 9 15.5 12 15.5C15 15.5 17.5 16.8 18 20" stroke="#24587A" stroke-width="2.4" stroke-linecap="round"/>
+                </svg>
+              </span>
+              <span>Trabajador</span>
+            </button>
+          </div>
+        </div>
+
+        <label>
+          <span class="label-icon-row">
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" stroke="#1F6F43" stroke-width="2"/><path d="M5 20C5.8 16.5 8.5 15 12 15C15.5 15 18.2 16.5 19 20" stroke="#1F6F43" stroke-width="2" stroke-linecap="round"/></svg>
+            2. Usuario
+          </span>
+          <input type="text" id="auth_user" placeholder="Escribe tu nombre de usuario" required autocomplete="username" />
+        </label>
+
+        <label>
+          <span class="label-icon-row">
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="10" rx="2" stroke="#1F6F43" stroke-width="2"/><path d="M8 11V7C8 4.8 9.8 3 12 3C14.2 3 16 4.8 16 7V11" stroke="#1F6F43" stroke-width="2" stroke-linecap="round"/></svg>
+            3. Contraseña
+          </span>
+          <input type="password" id="auth_pass" placeholder="Escribe tu contraseña" required autocomplete="current-password" />
+        </label>
+
+        <label id="recovery-setup-wrap" class="hidden">
+          <span class="label-icon-row">
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none"><circle cx="8" cy="15" r="4" stroke="#9A6112" stroke-width="2"/><path d="M11 12L20 3M17 6L19 8M15 8L17 10" stroke="#9A6112" stroke-width="2" stroke-linecap="round"/></svg>
+            4. Número o palabra secreta (por si olvidas tu clave)
+          </span>
+          <input type="text" id="auth_recovery" placeholder="Ej. 1234 o nombre de tu mascota" />
+        </label>
+
+        <div id="auth_error" class="error-msg hidden"></div>
+        <div id="auth_ok" class="ok-msg hidden"></div>
+
+        <button type="submit" id="login-btn" class="full-btn">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M13 6L19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Entrar</span>
+        </button>
+
+        <button type="button" id="forgot-link" class="link-btn hidden" onclick="toggleRecovery(true)">¿Olvidaste tu contraseña?</button>
+      </form>
+
+      <form id="recover-form" class="login-form hidden" onsubmit="handleRecover(event)">
+        <label>Categoría de la cuenta
+          <select id="rec_role" required>
+            <option value="Administrador">Administrador</option>
+            <option value="Trabajador">Trabajador</option>
+          </select>
+        </label>
+        <label>Número o palabra secreta
+          <input type="text" id="rec_code" placeholder="Ingresa tu código secreto" required />
+        </label>
+        <label>Nuevo usuario
+          <input type="text" id="rec_user" placeholder="Tu usuario" required />
+        </label>
+        <label>Nueva contraseña
+          <input type="password" id="rec_pass" placeholder="••••••••" required />
+        </label>
+        <div id="rec_error" class="error-msg hidden"></div>
+        <button type="submit" class="full-btn">Restablecer y Entrar</button>
+        <button type="button" class="link-btn" onclick="toggleRecovery(false)">Volver al inicio de sesión</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- APLICACIÓN PRINCIPAL -->
+  <div id="app-view" class="wrap hidden">
+    <header>
+      <div class="brand-row">
+        <div class="brand-illus" aria-hidden="true">
+          <svg width="38" height="38" viewBox="0 0 64 64" fill="none">
+            <path d="M10 50C20 44 44 44 54 50V56H10V50Z" fill="#6E472B"/>
+            <path d="M32 46V20" stroke="#1F6F43" stroke-width="5" stroke-linecap="round"/>
+            <path d="M32 29C22 28 18 21 20 14C27 14 32 20 32 29Z" fill="#2E9E5B"/>
+            <path d="M32 25C42 24 46 17 44 10C37 10 32 16 32 25Z" fill="#1F6F43"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Bitácora de Cultivo</h1>
+          <div class="sub">Toca una imagen abajo para guardar, modificar o eliminar registros</div>
+          <span id="active-role-badge" class="role-badge">Categoría: Administrador</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="btn-passwords" class="ghost" onclick="openWindow('passwords')">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none"><circle cx="8" cy="15" r="4" stroke="currentColor" stroke-width="2"/><path d="M11 12L20 3M17 6L19 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>Ver claves</span>
+        </button>
+        <button type="button" id="btn-db-viewer" class="ghost" onclick="openWindow('db')">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none"><ellipse cx="12" cy="6" rx="8" ry="3" stroke="currentColor" stroke-width="2"/><path d="M4 6V12C4 13.7 7.6 15 12 15C16.4 15 20 13.7 20 12V6" stroke="currentColor" stroke-width="2"/><path d="M4 12V18C4 19.7 7.6 21 12 21C16.4 21 20 19.7 20 18V12" stroke="currentColor" stroke-width="2"/></svg>
+          <span>Ver datos</span>
+        </button>
+        <button type="button" class="ghost" onclick="requestNotifyPermission()">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none"><path d="M18 8A6 6 0 0 0 6 8C6 15 3 17 3 17H21C21 17 18 15 18 8Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 20C10.5 20.6 11.2 21 12 21C12.8 21 13.5 20.6 14 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>Alertas</span>
+        </button>
+        <button type="button" id="btn-export" class="secondary" onclick="exportData()">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none"><path d="M12 3V15M7 10L12 15L17 10M5 20H19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Guardar copia</span>
+        </button>
+        <button type="button" id="btn-import" class="ghost" onclick="document.getElementById('importFile').click()">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none"><path d="M12 15V3M7 8L12 3L17 8M5 20H19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Cargar copia</span>
+        </button>
+        <button type="button" class="danger" onclick="logout()">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none"><path d="M15 3H19C20.1 3 21 3.9 21 5V19C21 20.1 20.1 21 19 21H15M10 17L15 12L10 7M15 12H3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Salir</span>
+        </button>
+        <input id="importFile" type="file" accept=".json" class="hidden" onchange="importData(event)" />
+      </div>
+    </header>
+
+    <div id="fumi-alerts" class="alert-banner hidden"></div>
+
+    <div class="stats" id="stats"></div>
+
+    <!-- TARJETAS CON ILUSTRACIONES PARA ABRIR CADA OPCIÓN EN SU PROPIA VENTANA -->
+    <div class="action-cards-grid">
+      <button type="button" id="tab-fumi" class="action-card fumi-card active" onclick="openWindow('fumi')">
+        <div class="action-card-img" aria-hidden="true">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+            <rect x="14" y="18" width="16" height="22" rx="4" fill="#1F6F43"/>
+            <rect x="18" y="12" width="8" height="6" rx="2" fill="#144D2E"/>
+            <path d="M26 14H34L38 11" stroke="#2D5A7B" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="41" cy="10" r="2" fill="#3498DB"/>
+            <circle cx="43" cy="14" r="1.8" fill="#3498DB"/>
+            <circle cx="39" cy="15" r="1.5" fill="#3498DB"/>
+            <path d="M10 34C6 30 7 24 12 23C13 28 12 32 10 34Z" fill="#52BE80"/>
+          </svg>
+        </div>
+        <span class="action-card-title">Plagas y Fumigación</span>
+        <span class="action-card-hint">Guardar · Modificar · Eliminar</span>
+      </button>
+
+      <button type="button" id="tab-abono" class="action-card abono-card" onclick="openWindow('abono')">
+        <div class="action-card-img" aria-hidden="true">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+            <path d="M12 18C12 14 16 12 24 12C32 12 36 14 36 18L38 38C38 40 36 42 33 42H15C12 42 10 40 10 38L12 18Z" fill="#24587A"/>
+            <path d="M16 12L14 7H34L32 12" fill="#1B435D"/>
+            <path d="M24 33V22" stroke="#A9DFBF" stroke-width="3" stroke-linecap="round"/>
+            <path d="M24 26C19 25 17 21 19 18C22 18 24 21 24 26Z" fill="#58D68D"/>
+            <path d="M24 24C29 23 31 19 29 16C26 16 24 19 24 24Z" fill="#82E0AA"/>
+          </svg>
+        </div>
+        <span class="action-card-title">Control de Abonado</span>
+        <span class="action-card-hint">Guardar · Modificar · Eliminar</span>
+      </button>
+
+      <button type="button" id="tab-maleza" class="action-card maleza-card" onclick="openWindow('maleza')">
+        <div class="action-card-img" aria-hidden="true">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+            <path d="M12 38L34 12" stroke="#8A5A14" stroke-width="4" stroke-linecap="round"/>
+            <path d="M28 11L40 20L35 25L25 16L28 11Z" fill="#5D6D7E"/>
+            <path d="M10 40C16 37 32 37 38 40" stroke="#6E472B" stroke-width="4" stroke-linecap="round"/>
+            <path d="M16 37C14 32 11 30 9 31" stroke="#486B28" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M20 37C21 31 24 29 26 30" stroke="#486B28" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <span class="action-card-title">Herbicidas y Carpido</span>
+        <span class="action-card-hint">Guardar · Modificar · Eliminar</span>
+      </button>
+
+      <button type="button" id="tab-cosecha" class="action-card cosecha-card" onclick="openWindow('cosecha')">
+        <div class="action-card-img" aria-hidden="true">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+            <path d="M10 22H38L34 40H14L10 22Z" fill="#B9770E"/>
+            <path d="M14 22C14 14 34 14 34 22" stroke="#7E5109" stroke-width="3" fill="none"/>
+            <circle cx="19" cy="20" r="4.5" fill="#E74C3C"/>
+            <circle cx="28" cy="19" r="4.5" fill="#F1C40F"/>
+            <circle cx="24" cy="21" r="4" fill="#27AE60"/>
+            <circle cx="37" cy="35" r="6" fill="#F4D03F" stroke="#9A6112" stroke-width="2"/>
+          </svg>
+        </div>
+        <span class="action-card-title">Cosecha y Venta</span>
+        <span class="action-card-hint">Guardar · Modificar · Eliminar</span>
+      </button>
+    </div>
+
+    <!-- LISTAS DE OPCIONES RÁPIDAS -->
+    <datalist id="opt-sectores">
+      <option value="Lote A / Sector 1"></option>
+      <option value="Lote A / Sector 2"></option>
+      <option value="Lote B / Sector 1"></option>
+      <option value="Parcela Norte"></option>
+      <option value="Parcela Sur"></option>
+    </datalist>
+
+    <datalist id="opt-plagas">
+      <option value="Gusano cogollero"></option>
+      <option value="Pulgón"></option>
+      <option value="Mosca blanca"></option>
+      <option value="Ácaro / arañuela"></option>
+      <option value="Mancha foliar / hongo"></option>
+      <option value="Trips"></option>
+    </datalist>
+
+    <datalist id="opt-productos-fumi">
+      <option value="Insecticida sistémico"></option>
+      <option value="Fungicida de contacto"></option>
+      <option value="Fungicida sistémico"></option>
+      <option value="Aceite agrícola / jabón potásico"></option>
+      <option value="Acaricida"></option>
+    </datalist>
+
+    <datalist id="opt-dosis-fumi">
+      <option value="20 ml / 20 L agua"></option>
+      <option value="30 ml / 20 L agua"></option>
+      <option value="50 ml / 20 L agua"></option>
+      <option value="40 g / 20 L agua"></option>
+    </datalist>
+
+    <datalist id="opt-abonos">
+      <option value="Compuesto orgánico"></option>
+      <option value="Humus de lombriz"></option>
+      <option value="Urea"></option>
+      <option value="NPK"></option>
+      <option value="Foliar NPK + microelementos"></option>
+    </datalist>
+
+    <datalist id="opt-dosis-abono">
+      <option value="50 kg"></option>
+      <option value="100 kg"></option>
+      <option value="100 ml / mochila (20 L)"></option>
+      <option value="200 ml / mochila (20 L)"></option>
+    </datalist>
+
+    <datalist id="opt-etapas">
+      <option value="Almácigo / emergencia"></option>
+      <option value="Desarrollo vegetativo"></option>
+      <option value="Floración"></option>
+      <option value="Llenado / fructificación"></option>
+      <option value="Cosecha"></option>
+    </datalist>
+
+    <datalist id="opt-malezas">
+      <option value="Grama y maleza en surcos"></option>
+      <option value="Yuyo / hoja ancha"></option>
+      <option value="Maleza en bordes y acequias"></option>
+      <option value="Terreno con rebrote"></option>
+    </datalist>
+
+    <datalist id="opt-herbicidas">
+      <option value="Glifosato 100 ml / 20 L"></option>
+      <option value="Glifosato 150 ml / 20 L"></option>
+      <option value="Herbicida selectivo 60 ml / 20 L"></option>
+      <option value="No aplica (solo carpido)"></option>
+    </datalist>
+
+    <datalist id="opt-personas">
+      <option value="Juan"></option>
+      <option value="María"></option>
+      <option value="Pedro"></option>
+      <option value="Cuadrilla"></option>
+    </datalist>
+
+    <datalist id="opt-cantidades">
+      <option value="50 lb"></option>
+      <option value="100 lb"></option>
+      <option value="200 lb"></option>
+      <option value="500 lb"></option>
+    </datalist>
+
+    <!-- VENTANA 1: PLAGAS Y FUMIGACIÓN -->
+    <div id="win-fumi" class="option-window-backdrop hidden" onclick="backdropClose(event, 'fumi')">
+      <section class="option-window">
+        <div class="window-header">
+          <div class="window-title-wrap">
+            <svg width="28" height="28" viewBox="0 0 48 48" fill="none"><rect x="14" y="18" width="16" height="22" rx="4" fill="#1F6F43"/><rect x="18" y="12" width="8" height="6" rx="2" fill="#144D2E"/><path d="M26 14H34L38 11" stroke="#2D5A7B" stroke-width="3" stroke-linecap="round"/></svg>
+            <h2>Plagas y Fumigación</h2>
+          </div>
+          <button type="button" class="small-btn ghost" onclick="closeWindow('fumi')">Cerrar</button>
+        </div>
+
+        <div class="window-record-bar">
+          <div class="window-record-select">
+            <span>Registro guardado:</span>
+            <select id="pick_fumi" onchange="loadRecordIntoWindow('fumi', this.value)"></select>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="small-btn ghost" onclick="resetWindowForm('fumi')">+ Nuevo</button>
+            <button type="button" class="small-btn secondary" onclick="focusEditInWindow('fumi')">Modificar</button>
+            <button type="button" id="win_del_fumi" class="danger" onclick="deleteFromWindow('fumi')">Eliminar</button>
+          </div>
+        </div>
+
+        <form onsubmit="saveFumi(event)">
+          <input type="hidden" id="f_edit_id" value="" />
+          <div class="grid">
+            <label>Fecha <input type="date" id="f_fecha" required /></label>
+            <label>Sector / Parcela
+              <input type="text" id="f_sector" list="opt-sectores" placeholder="Elige o escribe sector" required />
+            </label>
+            <label>Plaga o síntoma
+              <input type="text" id="f_plaga" list="opt-plagas" placeholder="Elige o escribe plaga" required />
+            </label>
+            <label>Incidencia
+              <select id="f_incidencia">
+                <option>Baja</option>
+                <option>Media</option>
+                <option>Alta</option>
+              </select>
+            </label>
+            <label>Producto aplicado
+              <input type="text" id="f_producto" list="opt-productos-fumi" placeholder="Elige o escribe producto" required />
+            </label>
+            <label>Dosis / Mezcla
+              <input type="text" id="f_dosis" list="opt-dosis-fumi" placeholder="Elige o escribe dosis" required />
+            </label>
+            <label>Próxima fumigación / revisión
+              <input type="date" id="f_revision" />
+            </label>
+          </div>
+          <label>Observaciones
+            <textarea id="f_obs" placeholder="Clima, horario, eficacia observada..."></textarea>
+          </label>
+          <div class="actions">
+            <button type="submit" id="f_submit_btn">Guardar fumigación</button>
+            <button type="button" id="f_cancel_edit" class="ghost hidden" onclick="resetWindowForm('fumi')">Cancelar edición</button>
+            <button type="button" class="ghost" onclick="closeWindow('fumi')">Cerrar ventana</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <!-- VENTANA 2: CONTROL DE ABONADO -->
+    <div id="win-abono" class="option-window-backdrop hidden" onclick="backdropClose(event, 'abono')">
+      <section class="option-window">
+        <div class="window-header">
+          <div class="window-title-wrap">
+            <svg width="28" height="28" viewBox="0 0 48 48" fill="none"><path d="M12 18C12 14 16 12 24 12C32 12 36 14 36 18L38 38C38 40 36 42 33 42H15C12 42 10 40 10 38L12 18Z" fill="#24587A"/><path d="M24 33V22" stroke="#A9DFBF" stroke-width="3" stroke-linecap="round"/></svg>
+            <h2>Control de Abonado</h2>
+          </div>
+          <button type="button" class="small-btn ghost" onclick="closeWindow('abono')">Cerrar</button>
+        </div>
+
+        <div class="window-record-bar">
+          <div class="window-record-select">
+            <span>Registro guardado:</span>
+            <select id="pick_abono" onchange="loadRecordIntoWindow('abono', this.value)"></select>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="small-btn ghost" onclick="resetWindowForm('abono')">+ Nuevo</button>
+            <button type="button" class="small-btn secondary" onclick="focusEditInWindow('abono')">Modificar</button>
+            <button type="button" id="win_del_abono" class="danger" onclick="deleteFromWindow('abono')">Eliminar</button>
+          </div>
+        </div>
+
+        <form onsubmit="saveAbono(event)">
+          <input type="hidden" id="a_edit_id" value="" />
+          <div class="grid">
+            <label>Fecha <input type="date" id="a_fecha" required /></label>
+            <label>Sector / Parcela
+              <input type="text" id="a_sector" list="opt-sectores" placeholder="Elige o escribe sector" required />
+            </label>
+            <label>Tipo de abono
+              <input type="text" id="a_tipo" list="opt-abonos" placeholder="Elige o escribe abono" required />
+            </label>
+            <label>Dosis / Cantidad
+              <input type="text" id="a_dosis" list="opt-dosis-abono" placeholder="Elige o escribe dosis" required />
+            </label>
+            <label>Método
+              <select id="a_metodo">
+                <option>Al suelo / base</option>
+                <option>Foliar</option>
+                <option>Riego / fertirriego</option>
+              </select>
+            </label>
+            <label>Etapa del cultivo
+              <input type="text" id="a_etapa" list="opt-etapas" placeholder="Elige o escribe etapa" />
+            </label>
+          </div>
+          <label>Observaciones
+            <textarea id="a_obs" placeholder="Humedad del suelo, respuesta esperada..."></textarea>
+          </label>
+          <div class="actions">
+            <button type="submit" id="a_submit_btn" class="secondary">Guardar abonado</button>
+            <button type="button" id="a_cancel_edit" class="ghost hidden" onclick="resetWindowForm('abono')">Cancelar edición</button>
+            <button type="button" class="ghost" onclick="closeWindow('abono')">Cerrar ventana</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <!-- VENTANA 3: HERBICIDAS Y CARPIDO -->
+    <div id="win-maleza" class="option-window-backdrop hidden" onclick="backdropClose(event, 'maleza')">
+      <section class="option-window">
+        <div class="window-header">
+          <div class="window-title-wrap">
+            <svg width="28" height="28" viewBox="0 0 48 48" fill="none"><path d="M12 38L34 12" stroke="#8A5A14" stroke-width="4" stroke-linecap="round"/><path d="M28 11L40 20L35 25L25 16L28 11Z" fill="#5D6D7E"/></svg>
+            <h2>Herbicidas y Carpido</h2>
+          </div>
+          <button type="button" class="small-btn ghost" onclick="closeWindow('maleza')">Cerrar</button>
+        </div>
+
+        <div class="window-record-bar">
+          <div class="window-record-select">
+            <span>Registro guardado:</span>
+            <select id="pick_maleza" onchange="loadRecordIntoWindow('maleza', this.value)"></select>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="small-btn ghost" onclick="resetWindowForm('maleza')">+ Nuevo</button>
+            <button type="button" class="small-btn secondary" onclick="focusEditInWindow('maleza')">Modificar</button>
+            <button type="button" id="win_del_maleza" class="danger" onclick="deleteFromWindow('maleza')">Eliminar</button>
+          </div>
+        </div>
+
+        <form onsubmit="saveMaleza(event)">
+          <input type="hidden" id="m_edit_id" value="" />
+          <div class="grid">
+            <label>Fecha <input type="date" id="m_fecha" required /></label>
+            <label>Sector / Parcela
+              <input type="text" id="m_sector" list="opt-sectores" placeholder="Elige o escribe sector" required />
+            </label>
+            <label>Labor realizada
+              <select id="m_labor">
+                <option>Fumigación con herbicida</option>
+                <option>Carpido manual</option>
+                <option>Carpido con azadón / mecánico</option>
+                <option>Herbicida + carpido</option>
+              </select>
+            </label>
+            <label>Malezas / Estado del terreno
+              <input type="text" id="m_maleza" list="opt-malezas" placeholder="Elige o escribe maleza" required />
+            </label>
+            <label>Herbicida y dosis
+              <input type="text" id="m_herbicida" list="opt-herbicidas" placeholder="Elige o escribe herbicida" />
+            </label>
+            <label>Responsable / Cuadrilla
+              <input type="text" id="m_responsable" list="opt-personas" placeholder="Elige o escribe responsable" />
+            </label>
+          </div>
+          <label>Observaciones
+            <textarea id="m_obs" placeholder="Viento, humedad, avance del carpido, rebrote..."></textarea>
+          </label>
+          <div class="actions">
+            <button type="submit" id="m_submit_btn" class="weed">Guardar herbicida / carpido</button>
+            <button type="button" id="m_cancel_edit" class="ghost hidden" onclick="resetWindowForm('maleza')">Cancelar edición</button>
+            <button type="button" class="ghost" onclick="closeWindow('maleza')">Cerrar ventana</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <!-- VENTANA 4: COSECHA Y VENTA -->
+    <div id="win-cosecha" class="option-window-backdrop hidden" onclick="backdropClose(event, 'cosecha')">
+      <section class="option-window">
+        <div class="window-header">
+          <div class="window-title-wrap">
+            <svg width="28" height="28" viewBox="0 0 48 48" fill="none"><path d="M10 22H38L34 40H14L10 22Z" fill="#B9770E"/><circle cx="19" cy="20" r="4.5" fill="#E74C3C"/><circle cx="28" cy="19" r="4.5" fill="#F1C40F"/></svg>
+            <h2>Cosecha y Venta</h2>
+          </div>
+          <button type="button" class="small-btn ghost" onclick="closeWindow('cosecha')">Cerrar</button>
+        </div>
+
+        <div class="window-record-bar">
+          <div class="window-record-select">
+            <span>Registro guardado:</span>
+            <select id="pick_cosecha" onchange="loadRecordIntoWindow('cosecha', this.value)"></select>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="small-btn ghost" onclick="resetWindowForm('cosecha')">+ Nuevo</button>
+            <button type="button" class="small-btn secondary" onclick="focusEditInWindow('cosecha')">Modificar</button>
+            <button type="button" id="win_del_cosecha" class="danger" onclick="deleteFromWindow('cosecha')">Eliminar</button>
+          </div>
+        </div>
+
+        <form onsubmit="saveCosecha(event)">
+          <input type="hidden" id="c_edit_id" value="" />
+          <div class="grid">
+            <label>Fecha de cosecha <input type="date" id="c_fecha" required /></label>
+            <label>Sector / Parcela
+              <input type="text" id="c_sector" list="opt-sectores" placeholder="Elige o escribe sector" required />
+            </label>
+            <label>Cantidad total cosechada
+              <input type="text" id="c_cantidad" list="opt-cantidades" placeholder="Ej. 250 lb" required />
+            </label>
+            <label>Precio de venta total (Bs)
+              <input type="number" step="0.01" min="0" id="c_precio" placeholder="Ej. 850.00" oninput="updatePickerSummary()" required />
+            </label>
+            <label>Precio por unidad / comprador
+              <input type="text" id="c_detalle_venta" placeholder="Ej. 3.40 Bs/lb · Mercado central" />
+            </label>
+          </div>
+
+          <div class="pickers-box">
+            <div class="pickers-head">
+              <strong>Detalle por cosechador (varias pesadas en lb, pago por libra y descuento)</strong>
+              <button type="button" class="ghost" onclick="addPickerRow()">+ Agregar cosechador</button>
+            </div>
+            <div id="pickers-list" class="pickers-list"></div>
+            <div id="picker-summary" class="picker-summary"></div>
+          </div>
+
+          <label>Observaciones
+            <textarea id="c_obs" placeholder="Calidad del producto, merma, fecha de entrega..."></textarea>
+          </label>
+          <div class="actions">
+            <button type="submit" id="c_submit_btn" class="harvest">Guardar cosecha y venta</button>
+            <button type="button" id="c_cancel_edit" class="ghost hidden" onclick="resetWindowForm('cosecha')">Cancelar edición</button>
+            <button type="button" class="ghost" onclick="closeWindow('cosecha')">Cerrar ventana</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <!-- VENTANA 5: CONTRASEÑAS CREADAS (SOLO ADMINISTRADOR) -->
+    <div id="win-passwords" class="option-window-backdrop hidden" onclick="backdropClose(event, 'passwords')">
+      <section class="option-window">
+        <div class="window-header">
+          <h2>Contraseñas creadas — Solo Administrador</h2>
+          <div class="row-actions">
+            <button type="button" class="small-btn secondary" onclick="openNewAccountForm()">+ Nueva cuenta</button>
+            <button type="button" class="small-btn danger" onclick="closeWindow('passwords')">Cerrar</button>
+          </div>
+        </div>
+        <div id="passwords-meta" class="db-meta"></div>
+
+        <form id="new-account-form" class="db-section hidden" onsubmit="createAccountFromAdmin(event)">
+          <h3>Crear cuenta nueva</h3>
+          <div class="grid">
+            <label>Categoría
+              <select id="new_acc_role">
+                <option value="Trabajador">Trabajador</option>
+                <option value="Administrador">Administrador</option>
+              </select>
+            </label>
+            <label>Usuario
+              <input type="text" id="new_acc_user" placeholder="Ej. peon1" required />
+            </label>
+            <label>Contraseña
+              <input type="text" id="new_acc_pass" placeholder="Clave de acceso" required />
+            </label>
+            <label>Código de recuperación
+              <input type="text" id="new_acc_recovery" placeholder="Ej. 1234" required />
+            </label>
+          </div>
+          <div class="actions">
+            <button type="submit" class="small-btn">Guardar cuenta</button>
+            <button type="button" class="small-btn ghost" onclick="closeNewAccountForm()">Cancelar</button>
+          </div>
+        </form>
+
+        <div id="passwords-table-wrap" class="table-wrap"></div>
+      </section>
+    </div>
+
+    <!-- VENTANA 6: BASE DE DATOS (SOLO ADMINISTRADOR) -->
+    <div id="win-db" class="option-window-backdrop hidden" onclick="backdropClose(event, 'db')">
+      <section class="option-window">
+        <div class="window-header">
+          <h2>Datos guardados en la base</h2>
+          <button type="button" class="small-btn danger" onclick="closeWindow('db')">Cerrar</button>
+        </div>
+        <div id="db-meta" class="db-meta"></div>
+        <div id="db-tables"></div>
+      </section>
+    </div>
+
+    <!-- HISTORIAL VISUAL POR SECCIÓN -->
+    <section class="card">
+      <div class="tabs">
+        <button type="button" id="hist-tab-fumi" onclick="setActiveSectionTab('fumi')">Ver Fumigaciones</button>
+        <button type="button" id="hist-tab-abono" class="ghost" onclick="setActiveSectionTab('abono')">Ver Abonados</button>
+        <button type="button" id="hist-tab-maleza" class="ghost" onclick="setActiveSectionTab('maleza')">Ver Herbicidas / Carpido</button>
+        <button type="button" id="hist-tab-cosecha" class="ghost" onclick="setActiveSectionTab('cosecha')">Ver Cosechas</button>
+      </div>
+      <div class="pickers-head">
+        <h2 id="historial-title">Historial — Plagas y Fumigación</h2>
+        <input type="text" id="filtro" class="filter-input" placeholder="Buscar en esta lista..." oninput="renderAll()" />
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tipo</th>
+              <th>Fecha</th>
+              <th>Sector</th>
+              <th>Detalle</th>
+              <th>Cantidad / Venta / Descuento / Neto (Bs)</th>
+              <th>Notas</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
